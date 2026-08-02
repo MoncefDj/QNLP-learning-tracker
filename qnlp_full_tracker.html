@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Q ∩ NLP Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#0F1320;
+    --surface:#171C2C;
+    --surface2:#1F2540;
+    --line:#2A3050;
+    --text:#E8E6F0;
+    --muted:#7B81A0;
+    --quantum:#9B8CFF;
+    --quantum-dim:#3C3760;
+    --nlp:#4FD1C5;
+    --nlp-dim:#23423F;
+    --bridge:#F2B872;
+    --danger:#E5707A;
+    --good:#6FCF97;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    padding:32px 20px 80px;
+  }
+  .wrap{max-width:920px;margin:0 auto;}
+
+  header{margin-bottom:24px;}
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:.12em;
+    color:var(--muted);
+    text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:30px;
+    margin:0 0 16px;
+    font-weight:700;
+    letter-spacing:-.01em;
+  }
+  h1 span.q{color:var(--quantum);}
+  h1 span.n{color:var(--nlp);}
+  h1 span.op{color:var(--muted);font-weight:500;}
+
+  .stat-row{display:flex;gap:10px;flex-wrap:wrap;}
+  .stat{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:11px 14px;
+    flex:1;
+    min-width:105px;
+  }
+  .stat .num{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:600;}
+  .stat .label{font-size:10.5px;color:var(--muted);margin-top:2px;}
+  .stat.q .num{color:var(--quantum);}
+  .stat.n .num{color:var(--nlp);}
+  .stat.both .num{color:var(--bridge);}
+
+  /* Excel bar */
+  .xbar{
+    display:flex;
+    gap:10px;
+    align-items:center;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:12px 16px;
+    margin:18px 0;
+    flex-wrap:wrap;
+  }
+  .xbar .xtitle{font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;color:var(--text);margin-right:auto;}
+  .xbtn{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    padding:8px 14px;
+    border-radius:7px;
+    border:1px solid var(--line);
+    background:var(--surface2);
+    color:var(--text);
+    cursor:pointer;
+  }
+  .xbtn.primary{background:var(--good);border-color:var(--good);color:#06241A;font-weight:600;}
+  .xbtn:hover{border-color:var(--quantum);}
+  .xstatus{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;width:100%;}
+
+  .circuit{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:20px 18px 14px;
+    margin:18px 0;
+    overflow-x:auto;
+  }
+  .circuit-title{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:.08em;}
+  svg.circuit-svg{display:block;}
+  .legend{display:flex;gap:18px;margin-top:10px;font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;flex-wrap:wrap;}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .dot{width:8px;height:8px;border-radius:2px;display:inline-block;}
+
+  .chart-box{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:18px;
+    margin:18px 0;
+  }
+  .chart-box:has(#donutHost){padding:18px 18px 0px;}
+  .chart-box:has(#donutHost) .circuit-title{margin-bottom:8px;}
+  .chart-box .circuit-title{margin-bottom:14px;}
+  #heatmapHost{display:flex;justify-content:center;overflow-x:auto;}
+  #heatmapHost svg{max-width:100%;height:auto;}
+  #donutHost{display:flex;justify-content:center;overflow-x:auto;}
+  #donutHost{margin-top:-15px;}
+  #donutHost svg{display:block;max-width:100%;height:auto;margin:0 auto;}
+  #weeklyHost{display:flex;justify-content:center;overflow-x:auto;}
+  #weeklyHost svg{max-width:100%;height:auto;}
+
+  .panels{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px;}
+  @media(max-width:640px){.panels{grid-template-columns:1fr;}}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;}
+  .panel.quantum{border-top:3px solid var(--quantum);}
+  .panel.nlp{border-top:3px solid var(--nlp);}
+  .panel h3{font-family:'Space Grotesk',sans-serif;font-size:15px;margin:0 0 12px;}
+  .panel.quantum h3{color:var(--quantum);}
+  .panel.nlp h3{color:var(--nlp);}
+
+  label{display:block;font-size:11px;color:var(--muted);margin:10px 0 4px;font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.05em;}
+  input,textarea,select{
+    width:100%;background:var(--surface2);border:1px solid var(--line);border-radius:6px;
+    color:var(--text);font-family:'Inter',sans-serif;font-size:13px;padding:8px 10px;
+  }
+  textarea{resize:vertical;min-height:42px;}
+  input:focus,textarea:focus,select:focus{outline:2px solid var(--quantum);outline-offset:1px;}
+
+  .focus-row{display:flex;gap:6px;margin-top:4px;}
+  .focus-btn{
+    flex:1;text-align:center;padding:6px 0;border-radius:6px;border:1px solid var(--line);
+    background:var(--surface2);color:var(--muted);cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:12px;
+  }
+  .panel.quantum .focus-btn.active{background:var(--quantum);color:#10081F;border-color:var(--quantum);font-weight:600;}
+  .panel.nlp .focus-btn.active{background:var(--nlp);color:#062523;border-color:var(--nlp);font-weight:600;}
+
+  .extras{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:14px;}
+  .extras-grid{display:grid;grid-template-columns:1fr 2fr;gap:10px;}
+  @media(max-width:640px){.extras-grid{grid-template-columns:1fr;}}
+
+  .actions{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px;flex-wrap:wrap;}
+  button.save{
+    background:linear-gradient(90deg,var(--quantum),var(--nlp));
+    border:none;color:#0A0C16;font-weight:700;font-family:'Space Grotesk',sans-serif;
+    font-size:14px;padding:11px 22px;border-radius:8px;cursor:pointer;
+  }
+  button.save:active{transform:translateY(1px);}
+  .status-msg{font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+
+  .history{margin-top:32px;}
+  .history h2{font-family:'Space Grotesk',sans-serif;font-size:16px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600;margin-bottom:12px;}
+  .entry{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:8px;cursor:pointer;}
+  .entry:hover{border-color:var(--quantum);}
+  .entry-top{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);}
+  .entry-mins{display:flex;gap:14px;margin-top:6px;font-size:12px;flex-wrap:wrap;}
+  .entry-mins .q{color:var(--quantum);}
+  .entry-mins .n{color:var(--nlp);}
+  .entry-bridge{margin-top:6px;font-size:12px;color:var(--bridge);font-style:italic;}
+  .empty-state{color:var(--muted);font-size:13px;text-align:center;padding:30px 0;}
+  .del{background:none;border:none;color:var(--danger);font-family:'JetBrains Mono',monospace;font-size:11px;cursor:pointer;}
+  #importInput{display:none;}
+
+  /* Streak message */
+  .streak-msg{font-family:'Space Grotesk',sans-serif;font-size:13.5px;color:var(--bridge);margin:12px 0 0;font-weight:600;}
+
+  /* Level / XP */
+  .level-box{
+    background:var(--surface);border:1px solid var(--line);border-radius:10px;
+    padding:14px 16px;margin:14px 0;display:flex;align-items:center;gap:14px;
+  }
+  .level-badge{
+    width:46px;height:46px;border-radius:50%;flex-shrink:0;
+    background:linear-gradient(135deg,var(--quantum),var(--nlp));
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;color:#0A0C16;
+  }
+  .level-info{flex:1;min-width:0;}
+  .level-title{font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;color:var(--text);}
+  .level-bar-track{height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;margin-top:6px;}
+  .level-bar-fill{height:100%;background:linear-gradient(90deg,var(--quantum),var(--nlp));border-radius:4px;transition:width 0.5s ease;}
+  .level-xp-text{font-size:10.5px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-top:4px;}
+
+  /* Missing days banner */
+  .missing-banner{
+    background:rgba(242,184,114,0.08);border:1px solid rgba(242,184,114,0.4);
+    border-radius:10px;padding:12px 16px;margin:14px 0;
+  }
+  .missing-banner .mb-title{font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;color:var(--bridge);margin-bottom:8px;}
+  .missing-chips{display:flex;gap:8px;flex-wrap:wrap;}
+  .missing-chip{
+    font-family:'JetBrains Mono',monospace;font-size:11px;padding:5px 10px;border-radius:20px;
+    background:var(--surface2);border:1px solid var(--line);color:var(--text);cursor:pointer;
+  }
+  .missing-chip:hover{border-color:var(--bridge);color:var(--bridge);}
+
+  /* Achievements / badges */
+  .badges-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin-top:12px;}
+  .badge{
+    background:var(--surface2);border:1px solid var(--line);border-radius:10px;
+    padding:12px 8px;text-align:center;filter:grayscale(1);opacity:0.5;
+  }
+  .badge.unlocked{
+    filter:none;opacity:1;border-color:var(--bridge);
+    background:linear-gradient(160deg, rgba(242,184,114,0.14), var(--surface2));
+  }
+  .badge-icon{font-size:22px;margin-bottom:4px;line-height:1;}
+  .badge-label{font-size:10px;color:var(--text);font-weight:600;margin-bottom:6px;line-height:1.25;}
+  .badge-progress{height:4px;background:var(--surface);border-radius:2px;overflow:hidden;margin-bottom:3px;}
+  .badge-progress-bar{height:100%;background:var(--quantum);}
+  .badge-progress-text{font-size:9px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+
+  /* Quick date row */
+  .quickdate-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+  .qd-btn{
+    font-family:'JetBrains Mono',monospace;font-size:12px;padding:6px 12px;border-radius:6px;
+    border:1px solid var(--line);background:var(--surface2);color:var(--text);cursor:pointer;
+  }
+  .qd-btn:hover{border-color:var(--quantum);}
+  .qd-hint{font-size:11px;color:var(--muted);}
+
+  /* Confetti */
+  .confetti-piece{position:absolute;top:-20px;border-radius:2px;opacity:0.9;}
+  @keyframes confettiFall{
+    to{ transform: translateY(105vh) rotate(720deg); opacity:0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">daily research practice</div>
+    <h1><span class="q">Quantum</span><span class="op"> ∩ </span><span class="n">NLP</span></h1>
+    <div class="eyebrow" id="storageNote" style="margin:-10px 0 14px;"></div>
+    <div class="stat-row">
+      <div class="stat"><div class="num" id="streakNum">0</div><div class="label">day streak</div></div>
+      <div class="stat"><div class="num" id="bestStreakNum">0</div><div class="label">best streak</div></div>
+      <div class="stat q"><div class="num" id="qHours">0h</div><div class="label">quantum logged</div></div>
+      <div class="stat n"><div class="num" id="nHours">0h</div><div class="label">nlp logged</div></div>
+      <div class="stat"><div class="num" id="ankiTotal">0</div><div class="label">anki cards made</div></div>
+      <div class="stat both"><div class="num" id="bothDays">0</div><div class="label">both-topic days</div></div>
+    </div>
+    <div class="streak-msg" id="streakMsg"></div>
+  </header>
+
+  <div class="level-box">
+    <div class="level-badge" id="levelBadge">1</div>
+    <div class="level-info">
+      <div class="level-title">Level <span id="levelNum">1</span> researcher</div>
+      <div class="level-bar-track"><div class="level-bar-fill" id="levelBarFill" style="width:0%"></div></div>
+      <div class="level-xp-text" id="levelXpText">0 / 300 XP</div>
+    </div>
+  </div>
+
+  <div id="missingBannerHost"></div>
+
+  <div class="chart-box">
+    <div class="circuit-title">achievements</div>
+    <div class="badges-grid" id="badgesHost"></div>
+  </div>
+
+  <div class="xbar">
+    <span class="xtitle">Excel spreadsheet</span>
+    <button class="xbtn primary" id="exportBtn">↓ Export to Excel (.xlsx)</button>
+    <button class="xbtn" id="importBtn">↑ Import from Excel</button>
+    <input type="file" id="importInput" accept=".xlsx,.xls">
+    <span class="xstatus" id="xStatus">Every entry below auto-saves in this app. Export anytime for a portable .xlsx backup — Daily Log + Dashboard sheets, formatted and ready to open in Excel.</span>
+  </div>
+
+  <div class="circuit">
+    <div class="circuit-title">last 14 days — circuit view</div>
+    <div id="circuitHost"></div>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--quantum)"></span>quantum gate</span>
+      <span><span class="dot" style="background:var(--nlp)"></span>nlp gate</span>
+      <span><span class="dot" style="background:var(--bridge)"></span>qnlp bridge link</span>
+      <span><span class="dot" style="background:var(--surface2);border:1px solid var(--line)"></span>no session</span>
+    </div>
+  </div>
+
+  <div class="chart-box">
+    <div class="circuit-title">consistency heatmap — last 365 days</div>
+    <div id="heatmapHost"></div>
+    <div class="legend">
+      <span><span class="dot" style="background:rgba(155,140,255,0.8)"></span>quantum only</span>
+      <span><span class="dot" style="background:rgba(79,209,197,0.8)"></span>nlp only</span>
+      <span><span class="dot" style="background:rgba(242,184,114,0.9)"></span>both — perfect day</span>
+      <span><span class="dot" style="background:var(--surface2);border:1px solid var(--line)"></span>no session</span>
+    </div>
+  </div>
+
+  <div class="chart-box">
+    <div class="circuit-title">weekly hours — last 52 weeks</div>
+    <div id="weeklyHost"></div>
+  </div>
+
+  <div class="chart-box">
+    <div class="circuit-title">cumulative growth</div>
+    <div id="cumulativeHost"></div>
+  </div>
+
+  <div class="chart-box">
+    <div class="circuit-title">quantum vs nlp — time split sankey</div>
+    <div id="donutHost"></div>
+  </div>
+
+  <div class="quickdate-row">
+    <button type="button" class="qd-btn" id="qdToday">Today</button>
+    <button type="button" class="qd-btn" id="qdYesterday">Yesterday</button>
+    <span class="qd-hint">Missed a day? Pick any past date below — it'll load that day if you already logged it, or open blank so you can backfill it.</span>
+  </div>
+  <label style="margin-top:0">Date</label>
+  <input type="date" id="entryDate">
+
+  <div class="panels">
+    <div class="panel quantum">
+      <h3>Quantum Computing</h3>
+      <label>Minutes</label>
+      <input type="number" id="qMinutes" min="0" max="300" placeholder="60">
+      <label>Topic / subtopic</label>
+      <input type="text" id="qTopic" placeholder="e.g. Bloch sphere rotations">
+      <label>Resource (+ where you stopped)</label>
+      <input type="text" id="qResource" placeholder="e.g. Nielsen & Chuang, ch.4 p.112">
+      <label>Focus quality</label>
+      <div class="focus-row" id="qFocus"></div>
+      <label>What you learned (1-2 lines, your words)</label>
+      <textarea id="qSummary"></textarea>
+    </div>
+
+    <div class="panel nlp">
+      <h3>NLP</h3>
+      <label>Minutes</label>
+      <input type="number" id="nMinutes" min="0" max="300" placeholder="60">
+      <label>Topic / subtopic</label>
+      <input type="text" id="nTopic" placeholder="e.g. attention mechanism">
+      <label>Resource (+ where you stopped)</label>
+      <input type="text" id="nResource" placeholder="e.g. d2l.ai sec 11.6">
+      <label>Focus quality</label>
+      <div class="focus-row" id="nFocus"></div>
+      <label>What you learned (1-2 lines, your words)</label>
+      <textarea id="nSummary"></textarea>
+    </div>
+  </div>
+
+  <div class="extras">
+    <div class="extras-grid">
+      <div>
+        <label>New Anki cards made</label>
+        <input type="number" id="ankiCards" min="0" placeholder="0">
+      </div>
+      <div>
+        <label>QNLP bridge — how did today connect quantum & NLP?</label>
+        <input type="text" id="bridgeNote" placeholder="leave blank if none today">
+      </div>
+    </div>
+    <label>Open questions / confusions (parking lot)</label>
+    <textarea id="confusions"></textarea>
+  </div>
+
+  <div class="actions">
+    <button class="save" id="saveBtn">Save today's log</button>
+    <span class="status-msg" id="statusMsg"></span>
+  </div>
+
+  <div class="history">
+    <h2>History</h2>
+    <div id="historyHost"><div class="empty-state">No entries yet — log your first session above.</div></div>
+  </div>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'qnlp-entries';
+let entries = {};
+let qFocusVal = 3, nFocusVal = 3;
+
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+
+function dayOfWeek(ds){
+  const d = new Date(ds + "T00:00:00");
+  return d.toLocaleDateString('en-US', { weekday: 'short' });
+}
+
+/* ---------- focus buttons ---------- */
+function buildFocusButtons(host, panelType){
+  host.innerHTML = '';
+  for(let i=1;i<=5;i++){
+    const b = document.createElement('div');
+    b.className = 'focus-btn' + ((panelType==='q'?qFocusVal:nFocusVal)===i ? ' active':'');
+    b.textContent = i;
+    b.onclick = () => {
+      if(panelType==='q') qFocusVal = i; else nFocusVal = i;
+      buildFocusButtons(host, panelType);
+    };
+    host.appendChild(b);
+  }
+}
+
+/* ---------- persistence ----------
+   window.storage only exists inside the Claude.ai artifact preview.
+   When this file is opened directly in a browser (double-clicked, or
+   served locally), it falls back to the browser's own localStorage
+   so saving still works. */
+const usingClaudeStorage = (typeof window.storage !== 'undefined'
+  && window.storage && typeof window.storage.get === 'function');
+
+async function loadEntries(){
+  try{
+    if(usingClaudeStorage){
+      const res = await window.storage.get(STORAGE_KEY, false);
+      if(res && res.value) entries = JSON.parse(res.value);
+    } else {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw) entries = JSON.parse(raw);
+    }
+  }catch(e){ entries = {}; }
+}
+async function saveEntries(){
+  if(usingClaudeStorage){
+    await window.storage.set(STORAGE_KEY, JSON.stringify(entries), false);
+  } else {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  }
+}
+
+/* ---------- stats ---------- */
+function computeStreak(){
+  let streak = 0;
+  let d = new Date();
+  while(true){
+    const ds = d.toISOString().slice(0,10);
+    if(entries[ds]){ streak++; d.setDate(d.getDate()-1); }
+    else break;
+  }
+  return streak;
+}
+
+function computeLongestStreak(){
+  const dates = Object.keys(entries).sort();
+  if(dates.length === 0) return 0;
+  let longest = 0, current = 0, prevDate = null;
+  dates.forEach(ds=>{
+    const d = new Date(ds + "T00:00:00");
+    if(prevDate){
+      const diffDays = Math.round((d - prevDate)/86400000);
+      current = (diffDays === 1) ? current+1 : 1;
+    } else {
+      current = 1;
+    }
+    longest = Math.max(longest, current);
+    prevDate = d;
+  });
+  return longest;
+}
+
+function computeGlobalStats(){
+  let qMin=0, nMin=0, anki=0, bridge=0, both=0;
+  Object.values(entries).forEach(e=>{
+    const q = Number(e.qMinutes||0), n = Number(e.nMinutes||0);
+    qMin += q; nMin += n; anki += Number(e.ankiCards||0);
+    if(q>0 && n>0) both++;
+    if(e.bridgeNote && e.bridgeNote.trim()) bridge++;
+  });
+  return {
+    qMin, nMin, anki, bridge, both,
+    totalMinutes: qMin+nMin,
+    totalHours: (qMin+nMin)/60,
+    currentStreak: computeStreak(),
+    longestStreak: computeLongestStreak()
+  };
+}
+
+function renderStats(){
+  const stats = computeGlobalStats();
+  document.getElementById('streakNum').textContent = stats.currentStreak;
+  document.getElementById('bestStreakNum').textContent = stats.longestStreak;
+  document.getElementById('qHours').textContent = (stats.qMin/60).toFixed(1)+'h';
+  document.getElementById('nHours').textContent = (stats.nMin/60).toFixed(1)+'h';
+  document.getElementById('ankiTotal').textContent = stats.anki;
+  document.getElementById('bothDays').textContent = stats.both;
+  return stats;
+}
+
+/* ---------- streak message ---------- */
+function renderStreakMessage(stats){
+  const el = document.getElementById('streakMsg');
+  const s = stats.currentStreak;
+  if(s === 0){
+    el.textContent = Object.keys(entries).length === 0
+      ? "Log your first session below to start your streak."
+      : "No active streak — backfill a missed day below to pick it back up.";
+    el.style.color = 'var(--muted)';
+    return;
+  }
+  el.style.color = 'var(--bridge)';
+  if(s < 3) el.textContent = `🔥 ${s}-day streak — building momentum.`;
+  else if(s < 7) el.textContent = `🔥 ${s} days in a row — keep it up!`;
+  else if(s < 14) el.textContent = `⚡ ${s}-day streak — you're in a real rhythm now.`;
+  else if(s < 30) el.textContent = `💎 ${s} days straight — this is becoming a habit.`;
+  else if(s < 100) el.textContent = `🚀 ${s}-day streak — elite consistency.`;
+  else el.textContent = `👑 ${s}-day streak — legendary.`;
+}
+
+/* ---------- level / XP ---------- */
+function renderLevel(stats){
+  const XP_PER_LEVEL = 300; // 5 hours of study = 300 minutes = 1 level
+  const xp = Math.round(stats.totalMinutes);
+  const level = Math.floor(xp / XP_PER_LEVEL) + 1;
+  const xpIntoLevel = xp % XP_PER_LEVEL;
+  const pct = Math.round((xpIntoLevel / XP_PER_LEVEL) * 100);
+  document.getElementById('levelBadge').textContent = level;
+  document.getElementById('levelNum').textContent = level;
+  document.getElementById('levelBarFill').style.width = pct + '%';
+  document.getElementById('levelXpText').textContent = `${xpIntoLevel} / ${XP_PER_LEVEL} XP to Level ${level+1}`;
+}
+
+/* ---------- achievements ---------- */
+const BADGES = [
+  {id:'streak3', label:'3-Day Streak', icon:'🔥', metric:'longestStreak', target:3},
+  {id:'streak7', label:'Week Warrior', icon:'🔥', metric:'longestStreak', target:7},
+  {id:'streak14', label:'Two-Week Grind', icon:'⚡', metric:'longestStreak', target:14},
+  {id:'streak30', label:'Habit Formed', icon:'💎', metric:'longestStreak', target:30},
+  {id:'streak60', label:'Unstoppable', icon:'🚀', metric:'longestStreak', target:60},
+  {id:'streak100', label:'Century Streak', icon:'👑', metric:'longestStreak', target:100},
+  {id:'hours10', label:'10 Hours', icon:'📘', metric:'totalHours', target:10},
+  {id:'hours50', label:'50 Hours', icon:'📚', metric:'totalHours', target:50},
+  {id:'hours100', label:'100 Hours', icon:'🎓', metric:'totalHours', target:100},
+  {id:'hours250', label:'250 Hours', icon:'🏛️', metric:'totalHours', target:250},
+  {id:'anki100', label:'100 Anki Cards', icon:'🧠', metric:'anki', target:100},
+  {id:'anki500', label:'500 Anki Cards', icon:'🧠', metric:'anki', target:500},
+  {id:'bridge5', label:'5 Bridges Found', icon:'🌉', metric:'bridge', target:5},
+  {id:'bridge25', label:'25 Bridges Found', icon:'🌉', metric:'bridge', target:25},
+];
+
+function renderAchievements(stats){
+  const host = document.getElementById('badgesHost');
+  host.innerHTML = '';
+  BADGES.forEach(b=>{
+    const val = stats[b.metric];
+    const unlocked = val >= b.target;
+    const pct = Math.min(100, Math.round((val/b.target)*100));
+    const div = document.createElement('div');
+    div.className = 'badge' + (unlocked ? ' unlocked' : '');
+    div.innerHTML = `
+      <div class="badge-icon">${unlocked ? b.icon : '🔒'}</div>
+      <div class="badge-label">${b.label}</div>
+      ${unlocked
+        ? '<div class="badge-progress-text">unlocked</div>'
+        : `<div class="badge-progress"><div class="badge-progress-bar" style="width:${pct}%"></div></div><div class="badge-progress-text">${Math.floor(val)}/${b.target}</div>`
+      }
+    `;
+    host.appendChild(div);
+  });
+}
+
+/* ---------- missing days (backfill helper) ---------- */
+function computeMissingDays(){
+  const dates = Object.keys(entries);
+  if(dates.length === 0) return [];
+  const earliest = dates.sort()[0];
+  const start = new Date(earliest + "T00:00:00");
+  const today = new Date(); today.setHours(0,0,0,0);
+  const yesterday = new Date(today); yesterday.setDate(today.getDate()-1);
+  const missing = [];
+  let cursor = new Date(start);
+  while(cursor <= yesterday){
+    const ds = cursor.toISOString().slice(0,10);
+    if(!entries[ds]) missing.push(ds);
+    cursor.setDate(cursor.getDate()+1);
+  }
+  return missing.slice(-10);
+}
+
+function renderMissingDaysBanner(){
+  const host = document.getElementById('missingBannerHost');
+  const missing = computeMissingDays();
+  if(missing.length === 0){ host.innerHTML = ''; return; }
+  const chips = missing.map(ds => `<span class="missing-chip" data-date="${ds}">${ds} · ${dayOfWeek(ds)}</span>`).join('');
+  host.innerHTML = `
+    <div class="missing-banner">
+      <div class="mb-title">📋 ${missing.length} day${missing.length>1?'s':''} without a log — tap a date to backfill it</div>
+      <div class="missing-chips">${chips}</div>
+    </div>
+  `;
+  host.querySelectorAll('.missing-chip').forEach(chip=>{
+    chip.onclick = () => {
+      const ds = chip.getAttribute('data-date');
+      document.getElementById('entryDate').value = ds;
+      populateForm(ds);
+      document.getElementById('entryDate').scrollIntoView({behavior:'smooth', block:'center'});
+    };
+  });
+}
+
+/* ---------- circuit timeline ---------- */
+function renderCircuit(){
+  const days = [];
+  const d = new Date();
+  for(let i=13;i>=0;i--){
+    const dd = new Date(d);
+    dd.setDate(d.getDate()-i);
+    days.push(dd.toISOString().slice(0,10));
+  }
+  const gateW = 46, gap = 10, startX = 50;
+  const qY = 35, nY = 85;
+  const totalW = startX + days.length*(gateW+gap) + 20;
+  let svg = `<svg class="circuit-svg" width="${totalW}" height="120" viewBox="0 0 ${totalW} 120">`;
+  svg += `<line x1="${startX-20}" y1="${qY}" x2="${startX + days.length*(gateW+gap)}" y2="${qY}" stroke="var(--quantum-dim)" stroke-width="2"/>`;
+  svg += `<line x1="${startX-20}" y1="${nY}" x2="${startX + days.length*(gateW+gap)}" y2="${nY}" stroke="var(--nlp-dim)" stroke-width="2"/>`;
+  svg += `<text x="${startX-40}" y="${qY+4}" fill="var(--quantum)" font-size="10" font-family="JetBrains Mono">Q</text>`;
+  svg += `<text x="${startX-40}" y="${nY+4}" fill="var(--nlp)" font-size="10" font-family="JetBrains Mono">N</text>`;
+
+  days.forEach((ds, i) => {
+    const x = startX + i*(gateW+gap);
+    const e = entries[ds];
+    const hasQ = e && Number(e.qMinutes) > 0;
+    const hasN = e && Number(e.nMinutes) > 0;
+    const hasBridge = e && e.bridgeNote && e.bridgeNote.trim().length > 0;
+    const qOpacity = hasQ ? (0.35 + (Number(e.qFocus||3)/5)*0.65) : 1;
+    const nOpacity = hasN ? (0.35 + (Number(e.nFocus||3)/5)*0.65) : 1;
+
+    svg += `<rect x="${x}" y="${qY-12}" width="${gateW}" height="24" rx="5" fill="${hasQ?`rgba(155,140,255,${qOpacity})`:'var(--surface2)'}" stroke="${hasQ?'var(--quantum)':'var(--line)'}"/>`;
+    svg += `<rect x="${x}" y="${nY-12}" width="${gateW}" height="24" rx="5" fill="${hasN?`rgba(79,209,197,${nOpacity})`:'var(--surface2)'}" stroke="${hasN?'var(--nlp)':'var(--line)'}"/>`;
+
+    if(hasBridge){
+      svg += `<line x1="${x+gateW/2}" y1="${qY+12}" x2="${x+gateW/2}" y2="${nY-12}" stroke="var(--bridge)" stroke-width="2"/>`;
+      svg += `<circle cx="${x+gateW/2}" cy="${qY+12}" r="2.5" fill="var(--bridge)"/>`;
+      svg += `<circle cx="${x+gateW/2}" cy="${nY-12}" r="2.5" fill="var(--bridge)"/>`;
+    }
+    svg += `<text x="${x+gateW/2}" y="108" fill="var(--muted)" font-size="9" font-family="JetBrains Mono" text-anchor="middle">${ds.slice(8,10)}</text>`;
+  });
+  svg += `</svg>`;
+  document.getElementById('circuitHost').innerHTML = svg;
+}
+
+/* ---------- weekly hours chart ---------- */
+function mondayOf(ds){
+  // Parse using numeric year/month/day to avoid timezone shifts from ISO parsing
+  const parts = String(ds).split('-').map(Number);
+  if(parts.length < 3) return ds;
+  const d = new Date(parts[0], parts[1]-1, parts[2]); // local midnight
+  const day = d.getDay(); // 0=Sun
+  const diff = (day === 0 ? -6 : 1 - day);
+  d.setDate(d.getDate() + diff);
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const dd = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${dd}`;
+}
+
+function renderWeeklyChart(){
+  const today = new Date();
+  const weeks = [];
+  // compute local YYYY-MM-DD for today to avoid ISO timezone shifts
+  const ty = today.getFullYear();
+  const tm = String(today.getMonth()+1).padStart(2,'0');
+  const td = String(today.getDate()).padStart(2,'0');
+  const todayLocal = `${ty}-${tm}-${td}`;
+  const startMondayStr = mondayOf(todayLocal);
+  const sp = startMondayStr.split('-').map(Number);
+  const startMonday = new Date(sp[0], sp[1]-1, sp[2]);
+  for(let i=51;i>=0;i--){
+    const wd = new Date(startMonday);
+    wd.setDate(startMonday.getDate() - i*7);
+    const y = wd.getFullYear();
+    const m = String(wd.getMonth()+1).padStart(2,'0');
+    const d = String(wd.getDate()).padStart(2,'0');
+    weeks.push(`${y}-${m}-${d}`);
+  }
+  const sums = weeks.map(wk => ({ wk, q:0, n:0 }));
+  Object.keys(entries).forEach(ds=>{
+    const wk = mondayOf(ds);
+    const bucket = sums.find(s=>s.wk===wk);
+    if(bucket){
+      bucket.q += Number(entries[ds].qMinutes||0)/60;
+      bucket.n += Number(entries[ds].nMinutes||0)/60;
+    }
+  });
+  const maxVal = Math.max(1, ...sums.map(s=>Math.max(s.q,s.n)));
+  const barW = 10, groupGap = 15, chartH = 140, baseY = 150, startX = 28;
+  const w = startX + sums.length*groupGap + 40;
+  let svg = `<svg width="100%" height="180" viewBox="0 0 ${w} 180" preserveAspectRatio="xMidYMid meet">`;
+  sums.forEach((s,i)=>{
+    const gx = startX + i*groupGap;
+    const qH = (s.q/maxVal)*chartH;
+    const nH = (s.n/maxVal)*chartH;
+    svg += `<rect x="${gx}" y="${baseY-qH}" width="${barW/2-1}" height="${qH}" fill="var(--quantum)" rx="2"/>`;
+    svg += `<rect x="${gx+barW/2}" y="${baseY-nH}" width="${barW/2-1}" height="${nH}" fill="var(--nlp)" rx="2"/>`;
+    const spLabel = s.wk.split('-').map(Number);
+    const lblDate = new Date(spLabel[0], spLabel[1]-1, spLabel[2]);
+    const lbl = lblDate.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    if(i % 4 === 0 || i === sums.length - 1){
+      svg += `<text x="${gx+barW/2}" y="166" fill="var(--muted)" font-size="8" font-family="JetBrains Mono" text-anchor="middle">${lbl}</text>`;
+    }
+  });
+  svg += `<line x1="${startX-10}" y1="${baseY}" x2="${w-20}" y2="${baseY}" stroke="var(--line)" stroke-width="1"/>`;
+  svg += `</svg>`;
+  document.getElementById('weeklyHost').innerHTML = svg;
+}
+
+/* ---------- consistency heatmap ---------- */
+function dayColorInfo(ds){
+  const e = entries[ds];
+  if(!e) return { type:'none', opacity:1 };
+  const q = Number(e.qMinutes||0), n = Number(e.nMinutes||0);
+  const total = q+n;
+  if(total === 0) return { type:'none', opacity:1 };
+  const intensity = Math.min(1, total/150);
+  const opacity = 0.28 + intensity*0.72;
+  if(q>0 && n>0) return { type:'both', opacity };
+  if(q>0) return { type:'q', opacity };
+  return { type:'n', opacity };
+}
+
+function renderHeatmap(){
+  const totalDays = 365;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const endDate = new Date(today);
+  const startDate = new Date(today);
+  startDate.setDate(today.getDate() - (totalDays-1));
+  startDate.setDate(startDate.getDate() - startDate.getDay());
+
+  const localDateKey = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth()+1).padStart(2,'0');
+    const day = String(date.getDate()).padStart(2,'0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const days = [];
+  let cursor = new Date(startDate);
+  while(cursor <= endDate){
+    days.push(new Date(cursor));
+    cursor.setDate(cursor.getDate()+1);
+  }
+  const weeks = Math.ceil(days.length/7);
+  const cell = 12, gap = 3, offsetX = 26, offsetY = 12;
+  const width = offsetX + weeks*(cell+gap) + 10;
+  const height = offsetY + 7*(cell+gap) + 6;
+
+  let svg = `<svg width="100%" height="${height}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMin meet">`;
+  let lastMonth = -1;
+  days.forEach((d,i)=>{
+    const col = Math.floor(i/7);
+    const row = d.getDay();
+    const ds = localDateKey(d);
+    const x = offsetX + col*(cell+gap);
+    const y = offsetY + row*(cell+gap);
+    if(row === 0){
+      const m = d.getMonth();
+      if(m !== lastMonth){
+        svg += `<text x="${x}" y="${offsetY-3}" fill="var(--muted)" font-size="8" font-family="JetBrains Mono">${d.toLocaleDateString('en-US',{month:'short'})}</text>`;
+        lastMonth = m;
+      }
+    }
+    if(d > today){
+      svg += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="2" fill="none" stroke="var(--line)" opacity="0.25"/>`;
+      return;
+    }
+    const info = dayColorInfo(ds);
+    let fill;
+    if(info.type==='none') fill = 'var(--surface2)';
+    else if(info.type==='q') fill = `rgba(155,140,255,${info.opacity})`;
+    else if(info.type==='n') fill = `rgba(79,209,197,${info.opacity})`;
+    else fill = `rgba(242,184,114,${info.opacity})`;
+    svg += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="2" fill="${fill}" stroke="var(--line)" stroke-width="0.5"><title>${ds}${info.type!=='none' ? ` — ${Math.round((Number((entries[ds]&&entries[ds].qMinutes)||0))+Number((entries[ds]&&entries[ds].nMinutes)||0))}m` : ''}</title></rect>`;
+  });
+  svg += `<text x="4" y="${offsetY+1*(cell+gap)+9}" fill="var(--muted)" font-size="7" font-family="JetBrains Mono">Mon</text>`;
+  svg += `<text x="4" y="${offsetY+3*(cell+gap)+9}" fill="var(--muted)" font-size="7" font-family="JetBrains Mono">Wed</text>`;
+  svg += `<text x="4" y="${offsetY+5*(cell+gap)+9}" fill="var(--muted)" font-size="7" font-family="JetBrains Mono">Fri</text>`;
+  svg += `</svg>`;
+  document.getElementById('heatmapHost').innerHTML = svg;
+}
+
+/* ---------- cumulative growth chart ---------- */
+function renderCumulativeChart(){
+  const host = document.getElementById('cumulativeHost');
+  const dates = Object.keys(entries).sort();
+  if(dates.length === 0){
+    host.innerHTML = '<div class="empty-state">Log a few days to see your growth curve.</div>';
+    return;
+  }
+  let cumQ = 0, cumN = 0;
+  const points = dates.map(ds=>{
+    cumQ += Number(entries[ds].qMinutes||0)/60;
+    cumN += Number(entries[ds].nMinutes||0)/60;
+    return { ds, cumQ, cumN };
+  });
+  const w = 820, h = 210, padL = 42, padB = 26, padT = 14, padR = 14;
+  const maxV = Math.max(1, cumQ, cumN);
+  const innerW = w-padL-padR, innerH = h-padT-padB;
+  const stepX = points.length > 1 ? innerW/(points.length-1) : 0;
+  function xy(v,i){
+    return [padL + i*stepX, padT + innerH - (v/maxV)*innerH];
+  }
+  let qPath = '', nPath = '';
+  points.forEach((p,i)=>{
+    const [xq,yq] = xy(p.cumQ,i);
+    const [xn,yn] = xy(p.cumN,i);
+    qPath += (i===0 ? 'M' : 'L') + xq + ',' + yq + ' ';
+    nPath += (i===0 ? 'M' : 'L') + xn + ',' + yn + ' ';
+  });
+  let svg = `<svg width="100%" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMinYMid meet">`;
+  for(let g=0; g<=4; g++){
+    const gy = padT + innerH - (g/4)*innerH;
+    svg += `<line x1="${padL}" y1="${gy}" x2="${w-padR}" y2="${gy}" stroke="var(--line)" stroke-width="0.5"/>`;
+    svg += `<text x="${padL-6}" y="${gy+3}" fill="var(--muted)" font-size="8" font-family="JetBrains Mono" text-anchor="end">${Math.round((g/4)*maxV)}h</text>`;
+  }
+  svg += `<path d="${qPath.trim()}" fill="none" stroke="var(--quantum)" stroke-width="2"/>`;
+  svg += `<path d="${nPath.trim()}" fill="none" stroke="var(--nlp)" stroke-width="2"/>`;
+  const lastI = points.length-1;
+  const [lqx,lqy] = xy(points[lastI].cumQ,lastI);
+  const [lnx,lny] = xy(points[lastI].cumN,lastI);
+  svg += `<circle cx="${lqx}" cy="${lqy}" r="3.5" fill="var(--quantum)"/>`;
+  svg += `<circle cx="${lnx}" cy="${lny}" r="3.5" fill="var(--nlp)"/>`;
+  svg += `<text x="${padL}" y="${h-8}" fill="var(--muted)" font-size="8" font-family="JetBrains Mono">${points[0].ds}</text>`;
+  svg += `<text x="${w-padR}" y="${h-8}" fill="var(--muted)" font-size="8" font-family="JetBrains Mono" text-anchor="end">${points[lastI].ds}</text>`;
+  svg += `</svg>`;
+  host.innerHTML = svg;
+}
+
+/* ---------- topic split sankey ---------- */
+function renderDonut(){
+  const host = document.getElementById('donutHost');
+  let qMin = 0, nMin = 0;
+  Object.values(entries).forEach(e=>{ qMin += Number(e.qMinutes||0); nMin += Number(e.nMinutes||0); });
+  const total = qMin+nMin;
+  if(total === 0){
+    host.innerHTML = '<div class="empty-state">No hours logged yet.</div>';
+    return;
+  }
+  const qFrac = qMin / total;
+  const nFrac = nMin / total;
+  const w = 860, h = 150;
+  const sourceX = 35;
+  const sourceY = -6;
+  const sourceW = 20;
+  const sourceH = 100;
+  const nodeW = 16;
+  const targetX = 741;
+  const qTargetY = 24;
+  const nTargetY = 116;
+  const qTargetH = Math.max(32, 100 * qFrac);
+  const nTargetH = Math.max(32, 100 * nFrac);
+  const targetLabelOffset = 14;
+  const bandThickness = 22;
+  const qBandH = Math.max(9, bandThickness * qFrac);
+  const nBandH = Math.max(9, bandThickness * nFrac);
+  const sourceInnerTop = sourceY + 3;
+  const sourceInnerH = sourceH - 16;
+  const qBandY = sourceInnerTop;
+  const nBandY = sourceInnerTop + qBandH;
+  const qBandTargetY = qTargetY + (qTargetH - qBandH) / 2;
+  const nBandTargetY = nTargetY + (nTargetH - nBandH) / 2;
+  const pctQ = Math.round(qFrac * 100);
+  const pctN = Math.round(nFrac * 100);
+  const ribbon = (x1, y1, x2, y2, thickness, color, strokeColor) => {
+    const c1 = x1 + 220;
+    const c2 = x2 - 220;
+    return `
+      <path d="M ${x1} ${y1}
+               C ${c1} ${y1}, ${c2} ${y2}, ${x2} ${y2}
+               L ${x2} ${y2 + thickness}
+               C ${c2} ${y2 + thickness}, ${c1} ${y1 + thickness}, ${x1} ${y1 + thickness}
+               Z"
+            fill="${color}" stroke="${strokeColor}" stroke-width="1" />`;
+  };
+  let svg = `<svg width="${w}" height="214" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet">`;
+  svg += `<rect x="${sourceX}" y="${sourceY}" width="${sourceW}" height="${sourceH}" rx="2" fill="#b8d1f0"/>`;
+  svg += `<text x="68" y="${sourceY + 60}" fill="var(--text)" font-size="15" font-family="Inter" text-anchor="start">Study time</text>`;
+  svg += `<text x="68" y="${sourceY + 80}" fill="var(--muted)" font-size="10" font-family="Inter" text-anchor="start">${(total/60).toFixed(1)} hours total</text>`;
+  svg += ribbon(sourceX + sourceW, qBandY, targetX, qBandTargetY, qBandH, 'rgba(155,140,255,0.34)', 'rgba(155,140,255,0.55)');
+  svg += ribbon(sourceX + sourceW, nBandY, targetX, nBandTargetY, nBandH, 'rgba(79,209,197,0.34)', 'rgba(79,209,197,0.55)');
+  svg += `<rect x="${targetX}" y="${qTargetY}" width="${nodeW}" height="${qTargetH}" rx="2" fill="#9B8CFF"/>`;
+  svg += `<rect x="${targetX}" y="${nTargetY}" width="${nodeW}" height="${nTargetH}" rx="2" fill="#4FD1C5"/>`;
+  svg += `<text x="${targetX + nodeW + targetLabelOffset}" y="${qTargetY + 11}" fill="var(--text)" font-size="12" font-family="Inter">Quantum</text>`;
+  svg += `<text x="${targetX + nodeW + targetLabelOffset}" y="${qTargetY + 26}" fill="var(--muted)" font-size="11" font-family="Inter">${(qMin/60).toFixed(1)}h · ${pctQ}%</text>`;
+  svg += `<text x="${targetX + nodeW + targetLabelOffset}" y="${nTargetY + 11}" fill="var(--text)" font-size="12" font-family="Inter">NLP</text>`;
+  svg += `<text x="${targetX + nodeW + targetLabelOffset}" y="${nTargetY + 26}" fill="var(--muted)" font-size="11" font-family="Inter">${(nMin/60).toFixed(1)}h · ${pctN}%</text>`;
+  svg += `</svg>`;
+  host.innerHTML = svg;
+}
+
+/* ---------- confetti celebration ---------- */
+function fireConfetti(){
+  const colors = ['#9B8CFF','#4FD1C5','#F2B872','#6FCF97'];
+  const container = document.createElement('div');
+  container.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden;';
+  document.body.appendChild(container);
+  for(let i=0;i<44;i++){
+    const piece = document.createElement('div');
+    const color = colors[Math.floor(Math.random()*colors.length)];
+    const left = Math.random()*100;
+    const size = 6+Math.random()*6;
+    const duration = 1.7+Math.random()*1.3;
+    const delay = Math.random()*0.3;
+    piece.className = 'confetti-piece';
+    piece.style.left = left+'%';
+    piece.style.width = size+'px';
+    piece.style.height = (size*0.4)+'px';
+    piece.style.background = color;
+    piece.style.transform = `rotate(${Math.random()*360}deg)`;
+    piece.style.animation = `confettiFall ${duration}s ease-in ${delay}s forwards`;
+    container.appendChild(piece);
+  }
+  setTimeout(()=>container.remove(), 3400);
+}
+
+/* ---------- history ---------- */
+function renderHistory(){
+  const host = document.getElementById('historyHost');
+  const dates = Object.keys(entries).sort().reverse();
+  if(dates.length === 0){
+    host.innerHTML = '<div class="empty-state">No entries yet — log your first session above.</div>';
+    return;
+  }
+  host.innerHTML = '';
+  dates.forEach(ds=>{
+    const e = entries[ds];
+    const div = document.createElement('div');
+    div.className = 'entry';
+    div.innerHTML = `
+      <div class="entry-top">
+        <span>${ds} · ${dayOfWeek(ds)}</span>
+        <button class="del" data-date="${ds}">delete</button>
+      </div>
+      <div class="entry-mins">
+        <span class="q">Q: ${e.qMinutes||0}m${e.qTopic?(' · '+escapeHtml(e.qTopic)):''}</span>
+        <span class="n">N: ${e.nMinutes||0}m${e.nTopic?(' · '+escapeHtml(e.nTopic)):''}</span>
+        ${e.ankiCards ? `<span style="color:var(--muted)">+${e.ankiCards} anki</span>` : ''}
+      </div>
+      ${e.bridgeNote ? `<div class="entry-bridge">⟶ ${escapeHtml(e.bridgeNote)}</div>` : ''}
+    `;
+    div.onclick = (ev) => {
+      if(ev.target.classList.contains('del')) return;
+      loadIntoForm(ds);
+    };
+    host.appendChild(div);
+  });
+  host.querySelectorAll('.del').forEach(btn=>{
+    btn.onclick = async (ev) => {
+      ev.stopPropagation();
+      const ds = btn.getAttribute('data-date');
+      if(!confirm('Delete entry for ' + ds + '?')) return;
+      delete entries[ds];
+      await saveEntries();
+      renderAll();
+    };
+  });
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function clearForm(){
+  document.getElementById('qMinutes').value = '';
+  document.getElementById('qTopic').value = '';
+  document.getElementById('qResource').value = '';
+  document.getElementById('qSummary').value = '';
+  document.getElementById('nMinutes').value = '';
+  document.getElementById('nTopic').value = '';
+  document.getElementById('nResource').value = '';
+  document.getElementById('nSummary').value = '';
+  document.getElementById('ankiCards').value = '';
+  document.getElementById('bridgeNote').value = '';
+  document.getElementById('confusions').value = '';
+  qFocusVal = 3; nFocusVal = 3;
+  buildFocusButtons(document.getElementById('qFocus'),'q');
+  buildFocusButtons(document.getElementById('nFocus'),'n');
+}
+
+/* Fills the form for a given date — loads the existing entry if one exists,
+   or clears the form so a missed/past day can be backfilled from scratch. */
+function populateForm(ds){
+  const e = entries[ds];
+  if(!e){ clearForm(); return; }
+  document.getElementById('qMinutes').value = e.qMinutes||'';
+  document.getElementById('qTopic').value = e.qTopic||'';
+  document.getElementById('qResource').value = e.qResource||'';
+  document.getElementById('qSummary').value = e.qSummary||'';
+  document.getElementById('nMinutes').value = e.nMinutes||'';
+  document.getElementById('nTopic').value = e.nTopic||'';
+  document.getElementById('nResource').value = e.nResource||'';
+  document.getElementById('nSummary').value = e.nSummary||'';
+  document.getElementById('ankiCards').value = e.ankiCards||'';
+  document.getElementById('bridgeNote').value = e.bridgeNote||'';
+  document.getElementById('confusions').value = e.confusions||'';
+  qFocusVal = Number(e.qFocus||3);
+  nFocusVal = Number(e.nFocus||3);
+  buildFocusButtons(document.getElementById('qFocus'),'q');
+  buildFocusButtons(document.getElementById('nFocus'),'n');
+}
+
+function loadIntoForm(ds){
+  if(!entries[ds]) return;
+  document.getElementById('entryDate').value = ds;
+  populateForm(ds);
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function renderAll(){
+  const stats = renderStats();
+  renderStreakMessage(stats);
+  renderLevel(stats);
+  renderAchievements(stats);
+  renderMissingDaysBanner();
+  renderHeatmap();
+  renderCircuit();
+  renderWeeklyChart();
+  renderCumulativeChart();
+  renderDonut();
+  renderHistory();
+  return stats;
+}
+
+/* ---------- save form ---------- */
+async function saveToday(){
+  const statsBefore = computeGlobalStats();
+  const ds = document.getElementById('entryDate').value || todayStr();
+  entries[ds] = {
+    qMinutes: document.getElementById('qMinutes').value,
+    qTopic: document.getElementById('qTopic').value,
+    qResource: document.getElementById('qResource').value,
+    qSummary: document.getElementById('qSummary').value,
+    qFocus: qFocusVal,
+    nMinutes: document.getElementById('nMinutes').value,
+    nTopic: document.getElementById('nTopic').value,
+    nResource: document.getElementById('nResource').value,
+    nSummary: document.getElementById('nSummary').value,
+    nFocus: nFocusVal,
+    ankiCards: document.getElementById('ankiCards').value,
+    bridgeNote: document.getElementById('bridgeNote').value,
+    confusions: document.getElementById('confusions').value,
+  };
+  const statusEl = document.getElementById('statusMsg');
+  try{
+    await saveEntries();
+    statusEl.textContent = 'saved ' + ds;
+    setTimeout(()=>{ if(statusEl.textContent.startsWith('saved')) statusEl.textContent=''; }, 2500);
+  }catch(e){
+    statusEl.textContent = 'save failed — try again';
+  }
+  const statsAfter = renderAll();
+  const newlyUnlocked = BADGES.some(b => statsAfter[b.metric] >= b.target && statsBefore[b.metric] < b.target);
+  const newStreakRecord = statsAfter.longestStreak > statsBefore.longestStreak && statsAfter.longestStreak >= 3;
+  if(newlyUnlocked || newStreakRecord) fireConfetti();
+}
+
+/* ---------- Excel export ---------- */
+function buildWorkbook(entriesObj){
+  const headers = [
+    "Date","Day of Wk",
+    "Q Minutes","Q Topic","Q Resource / Stopped At","Q Focus (1-5)","Q Summary (your words)",
+    "N Minutes","N Topic","N Resource / Stopped At","N Focus (1-5)","N Summary (your words)",
+    "Anki Cards Made","QNLP Bridge Note","Confusions / Parking Lot","Both Done?"
+  ];
+  const dates = Object.keys(entriesObj).sort();
+  const rows = [headers];
+  dates.forEach(ds => {
+    const e = entriesObj[ds];
+    const qMin = Number(e.qMinutes || 0);
+    const nMin = Number(e.nMinutes || 0);
+    rows.push([
+      ds, dayOfWeek(ds),
+      qMin, e.qTopic || "", e.qResource || "", e.qFocus ? Number(e.qFocus) : "", e.qSummary || "",
+      nMin, e.nTopic || "", e.nResource || "", e.nFocus ? Number(e.nFocus) : "", e.nSummary || "",
+      Number(e.ankiCards || 0), e.bridgeNote || "", e.confusions || "",
+      (qMin > 0 && nMin > 0) ? "yes" : ""
+    ]);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [12,10,10,22,28,11,32,10,22,28,11,32,12,28,28,10].map(w => ({ wch: w }));
+
+  let qMinTotal=0, nMinTotal=0, ankiTotal=0, bothDays=0, qFocusSum=0, qFocusN=0, nFocusSum=0, nFocusN=0;
+  dates.forEach(ds => {
+    const e = entriesObj[ds];
+    const qMin = Number(e.qMinutes || 0), nMin = Number(e.nMinutes || 0);
+    qMinTotal += qMin; nMinTotal += nMin; ankiTotal += Number(e.ankiCards || 0);
+    if(qMin > 0 && nMin > 0) bothDays++;
+    if(qMin > 0 && e.qFocus){ qFocusSum += Number(e.qFocus); qFocusN++; }
+    if(nMin > 0 && e.nFocus){ nFocusSum += Number(e.nFocus); nFocusN++; }
+  });
+  const dashRows = [
+    ["Metric","Value"],
+    ["Total Quantum Hours", Math.round((qMinTotal/60)*10)/10],
+    ["Total NLP Hours", Math.round((nMinTotal/60)*10)/10],
+    ["Total Anki Cards Made", ankiTotal],
+    ["Days Both Topics Completed", bothDays],
+    ["Average Quantum Focus", qFocusN ? Math.round((qFocusSum/qFocusN)*10)/10 : 0],
+    ["Average NLP Focus", nFocusN ? Math.round((nFocusSum/nFocusN)*10)/10 : 0],
+    ["Days Logged", dates.length],
+    ["Export Date", todayStr()]
+  ];
+  const wsDash = XLSX.utils.aoa_to_sheet(dashRows);
+  wsDash['!cols'] = [{wch:32},{wch:16}];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Daily Log");
+  XLSX.utils.book_append_sheet(wb, wsDash, "Dashboard");
+  return wb;
+}
+
+function exportToExcel(){
+  const statusEl = document.getElementById('xStatus');
+  try{
+    const wb = buildWorkbook(entries);
+    const fname = `qnlp_tracker_${todayStr()}.xlsx`;
+    XLSX.writeFile(wb, fname);
+    statusEl.textContent = `Exported ${fname} — check your downloads folder.`;
+  }catch(e){
+    statusEl.textContent = 'Export failed: ' + e.message;
+  }
+}
+
+/* ---------- Excel import ---------- */
+function parseWorkbookToEntries(wb){
+  const ws = wb.Sheets["Daily Log"];
+  if(!ws) throw new Error("No 'Daily Log' sheet found in this file");
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "" });
+  const out = {};
+  for(let i=1;i<rows.length;i++){
+    const r = rows[i];
+    if(!r || r[0] === "" || r[0] === undefined) continue;
+    let ds = r[0];
+    if(ds instanceof Date) ds = ds.toISOString().slice(0,10);
+    else ds = String(ds).slice(0,10);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(ds)) continue;
+    out[ds] = {
+      qMinutes: r[2] || 0, qTopic: r[3] || "", qResource: r[4] || "",
+      qFocus: r[5] || "", qSummary: r[6] || "",
+      nMinutes: r[7] || 0, nTopic: r[8] || "", nResource: r[9] || "",
+      nFocus: r[10] || "", nSummary: r[11] || "",
+      ankiCards: r[12] || 0, bridgeNote: r[13] || "", confusions: r[14] || ""
+    };
+  }
+  return out;
+}
+
+function handleImportFile(file){
+  const statusEl = document.getElementById('xStatus');
+  const reader = new FileReader();
+  reader.onload = async (evt) => {
+    try{
+      const data = new Uint8Array(evt.target.result);
+      const wb = XLSX.read(data, { type: 'array', cellDates: true });
+      const imported = parseWorkbookToEntries(wb);
+      const importedCount = Object.keys(imported).length;
+      if(importedCount === 0){
+        statusEl.textContent = 'No valid dated rows found in that file.';
+        return;
+      }
+      const overwriteCount = Object.keys(imported).filter(ds => entries[ds]).length;
+      const msg = overwriteCount > 0
+        ? `Import ${importedCount} rows (${overwriteCount} will overwrite existing entries with the same date)?`
+        : `Import ${importedCount} rows?`;
+      if(!confirm(msg)) return;
+      entries = Object.assign({}, entries, imported);
+      await saveEntries();
+      renderAll();
+      statusEl.textContent = `Imported ${importedCount} entries from ${file.name}.`;
+    }catch(e){
+      statusEl.textContent = 'Import failed: ' + e.message;
+    }
+  };
+  reader.onerror = () => { statusEl.textContent = 'Could not read that file.'; };
+  reader.readAsArrayBuffer(file);
+}
+
+/* ---------- init ---------- */
+async function init(){
+  const dateInput = document.getElementById('entryDate');
+  dateInput.value = todayStr();
+  dateInput.max = todayStr();
+  buildFocusButtons(document.getElementById('qFocus'),'q');
+  buildFocusButtons(document.getElementById('nFocus'),'n');
+  const noteEl = document.getElementById('storageNote');
+  if(usingClaudeStorage){
+    noteEl.textContent = 'saving to your Claude account (syncs across devices)';
+  } else {
+    try{
+      localStorage.setItem('__qnlp_test__','1');
+      localStorage.removeItem('__qnlp_test__');
+      noteEl.textContent = 'running locally — saving to this browser only (localStorage)';
+    }catch(e){
+      noteEl.textContent = 'saving is unavailable in this browser context — see the run-locally instructions';
+      noteEl.style.color = 'var(--danger)';
+    }
+  }
+  await loadEntries();
+  renderAll();
+  document.getElementById('saveBtn').onclick = saveToday;
+  document.getElementById('exportBtn').onclick = exportToExcel;
+  document.getElementById('importBtn').onclick = () => document.getElementById('importInput').click();
+  document.getElementById('importInput').onchange = (e) => {
+    if(e.target.files && e.target.files[0]) handleImportFile(e.target.files[0]);
+    e.target.value = '';
+  };
+  document.getElementById('qdToday').onclick = () => {
+    dateInput.value = todayStr();
+    populateForm(dateInput.value);
+  };
+  document.getElementById('qdYesterday').onclick = () => {
+    const d = new Date(); d.setDate(d.getDate()-1);
+    dateInput.value = d.toISOString().slice(0,10);
+    populateForm(dateInput.value);
+  };
+  dateInput.addEventListener('change', () => populateForm(dateInput.value));
+}
+init();
+</script>
+</body>
+</html>
